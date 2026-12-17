@@ -11,10 +11,11 @@ on:
       - main
       - codex/ios16-search-slow-source-upstream
 
-# 同一分支连续推送时取消旧任务，避免排队浪费 runner 时间
-concurrency:
-  group: ipa-fast-${{ github.ref }}
-  cancel-in-progress: true
+# 注意：这里原本有 concurrency + cancel-in-progress: true，
+# 作用是"新触发构建时取消还在排队的旧任务"。但 macOS runner 稀缺、排队久，
+# 该配置导致每次重新触发都把已排队的任务杀掉，越点越排不上，故于 2026-12-17 移除。
+# 现在每次触发都独立排队、互不取消；排队太久可以多触发几次增加抢到机器的机会
+#（公开仓库 macOS 时长免费，不扣费）。
 
 # 允许用内置 GITHUB_TOKEN 创建 Release 并上传产物
 permissions:

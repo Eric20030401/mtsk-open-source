@@ -25,7 +25,7 @@ jobs:
   build:
     # 固定 macos-26：12 月中旬 macos-latest / macos-15 机群容量紧张、排队久；
     # macos-26 默认 Xcode 26 与此前成功构建的工具链一致。
-    runs-on: macos-26
+    runs-on: macos-15-intel
 
     steps:
       - name: Checkout

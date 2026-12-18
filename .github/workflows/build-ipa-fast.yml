@@ -6,10 +6,11 @@ name: Build IPA (fast, unsigned)
 
 on:
   workflow_dispatch:          # 手动触发，可选任意分支
-  push:
-    branches:
-      - main
-      - codex/ios16-search-slow-source-upstream
+
+# 说明：已移除 push 触发器。
+# 原因：sync-upstream.yml 每天把上游合并进 main，会连带自动触发一次打包，
+# 而自动触发同样会掉进下面说的 macOS 排队坑里，白白产生失败记录。
+# 现在只有手动 Run workflow 才会打包。
 
 # 注意：这里原本有 concurrency + cancel-in-progress: true，
 # 作用是"新触发构建时取消还在排队的旧任务"。但 macOS runner 稀缺、排队久，
@@ -23,14 +24,23 @@ permissions:
 
 jobs:
   build:
-    # 固定 macos-26：12 月中旬 macos-latest / macos-15 机群容量紧张、排队久；
-    # macos-26 默认 Xcode 26 与此前成功构建的工具链一致。
-    runs-on: macos-15-intel
+    # 2026-12-17 换到 Intel 池：macos-26（Apple Silicon/arm64 池）12 月中旬起容量紧张，
+    # 任务排队约 15 分钟拿不到机器就被平台放弃（run 标注："The job was not acquired by
+    # Runner of type hosted even after multiple attempts" + arm64 容量告警）。
+    # Intel 池是另一套机群，通常有余量。
+    #
+    # 已核实（2026-12-18，看 actions/runner-images 官方镜像说明）：
+    #   macos-26-intel  默认 Xcode 26.6  ← 与本项目原工具链完全一致，首选
+    #   macos-15-intel  默认 Xcode 16.4  ← 不能直接换！需显式指定 Xcode 26.3 路径
+    #
+    # 备用顺序：1) macos-26-intel（本行） 2) macos-15-intel + 显式 xcode-select 到 26.3
+    runs-on: macos-26-intel
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # 若上面 runs-on 换成 macos-15-intel，请把下一行的路径改为 /Applications/Xcode_26.3.app
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
 
